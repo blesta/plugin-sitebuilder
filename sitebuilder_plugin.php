@@ -571,7 +571,13 @@ class SitebuilderPlugin extends Plugin
                 throw new SiteBuilderRequireFormException($ex->getMessage());
             } else {
                 // Panel errors can contain server details, so log them and show the client a generic error
-                $this->sitebuilder_logPanelError($ex, $service);
+                $messages = [];
+                for ($e = $ex; $e; $e = $e->getPrevious()) {
+                    $messages[] = $e->getMessage();
+                }
+                $this->getFromContainer('logger')->error(
+                    'Sitebuilder launch failed for service ' . $service->id . ': ' . implode(' | ', $messages)
+                );
                 throw new SiteBuilderFatalException(Language::_('SitebuilderPlugin.!error.launch_failed', true));
             }
         }
@@ -684,7 +690,7 @@ class SitebuilderPlugin extends Plugin
                 }
             }
 
-            $ssl_modules = ['cpanel', 'direct_admin','centoswebpanel', 'interworx', 'ispmanager'];
+            $ssl_modules = ['cpanel', 'direct_admin', 'centoswebpanel', 'interworx', 'ispmanager'];
             if (in_array($class, $ssl_modules)) {
                 $secure = ($meta->use_ssl == 'true');
             }
@@ -769,24 +775,6 @@ class SitebuilderPlugin extends Plugin
             mkdir($logsDir, 0755);
         }
         file_put_contents($logsDir . '/' . $file . '.log', '[' . date('Y-m-d H:i:s') . '] ' . $msg . "\n", FILE_APPEND);
-    }
-
-    /**
-     * Logs a panel error to the Blesta log, including the redacted request details attached by the panel
-     *
-     * @param Exception $ex The panel error
-     * @param stdClass $service The service being launched
-     */
-    private function sitebuilder_logPanelError(Exception $ex, stdClass $service)
-    {
-        $messages = [];
-        for ($e = $ex; $e; $e = $e->getPrevious()) {
-            $messages[] = $e->getMessage();
-        }
-
-        $this->getFromContainer('logger')->error(
-            'Sitebuilder launch failed for service ' . ($service->id ?? '') . ': ' . implode(' | ', $messages)
-        );
     }
 
     /**
