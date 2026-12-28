@@ -172,4 +172,66 @@ class DirectadminApiResponse {
 			.", Payload: ".(is_null($this->payload) ? 'NULL' : $this->payload)
 			.", Response: ".(is_null($this->response) ? 'NULL' : ($this->response ? $this->response : '(empty string)'));
 	}
+
+	/**
+	 * Same as __toString(), but with passwords, keys and other secrets masked, for logging
+	 *
+	 * @return string
+	 */
+	public function toRedactedString() {
+		$response = is_null($this->response) ? 'NULL' : ($this->response ? self::redact($this->response) : '(empty string)');
+		if (strlen($response) > 1000) {
+			$response = substr($response, 0, 1000).'...';
+		}
+
+		$url = $this->url;
+		$parts = explode('?', (string) $url, 2);
+		if (isset($parts[1])) {
+			$url = $parts[0].'?'.self::redact($parts[1]);
+		}
+
+		return "URL: {$url}"
+			.", Method: {$this->method}"
+			.", Status: {$this->statusCode}"
+			.($this->errno ? ", Curl error: {$this->error} ({$this->errno})" : '')
+			.", Payload: ".(is_null($this->payload) ? 'NULL' : self::redact($this->payload))
+			.", Response: {$response}";
+	}
+
+	/**
+	 * Masks secret values in a JSON or URL-encoded string
+	 *
+	 * @param string $data
+	 * @return string
+	 */
+	private static function redact($data) {
+		$data = (string) $data;
+		$json = json_decode($data, true);
+		if (is_array($json)) {
+			return json_encode(self::redactArray($json));
+		}
+
+		// Treat a string with no JSON structure but key=value pairs as URL-encoded
+		if (strpos($data, '=') !== false && !preg_match('/\s/', $data)) {
+			parse_str($data, $query);
+			return urldecode(http_build_query(self::redactArray($query)));
+		}
+
+		return $data;
+	}
+
+	/**
+	 * @param array $data
+	 * @return array
+	 */
+	private static function redactArray(array $data) {
+		foreach ($data as $key => $value) {
+			if (is_array($value)) {
+				$data[$key] = self::redactArray($value);
+			} elseif (preg_match('/pass|key|secret|token|hash/i', (string) $key)) {
+				$data[$key] = '***';
+			}
+		}
+		return $data;
+	}
 }
