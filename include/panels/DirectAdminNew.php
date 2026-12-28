@@ -75,7 +75,7 @@ class DirectAdminNew extends Panel {
 				$loginKey = $module->createLoginKey($this->serverPassword, 'siteprobuilder'.strtolower($this->panel ?? '2'));
 				$module->setApiUser($prevApiUser);
 			} catch (ErrorException $ex) {
-				throw new ErrorException('Failed to create login key: '.$ex->getMessage());
+				throw new ErrorException('Failed to create login key: '.$ex->getMessage(), 0, E_ERROR, __FILE__, __LINE__, $ex);
 			}
 			file_put_contents($loginKeyFile, $loginKey);
 		}

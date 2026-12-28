@@ -318,7 +318,20 @@ class SiteproModule {
 			if ($err) throw new ErrorException($err);
 			return $res;
 		} catch (ErrorException $ex) {
-			throw new ErrorException("API call error [command: {$command}, user: {$this->selfApi->getUser()}]: {$ex->getMessage()}. ".$this->selfApi->getLastResponse());
+			// The request payload can hold the admin password and the login key, and the error
+			// can hold the raw panel response, so keep them out of the message (it can reach the
+			// client) and attach a redacted copy as the previous exception for server-side logs
+			$last = $this->selfApi->getLastResponse();
+			$status = $last ? $last->statusCode : 0;
+			$detail = new ErrorException($last ? $last->toRedactedString() : 'No response');
+			throw new ErrorException(
+				"API call error [command: {$command}, status: {$status}]",
+				0,
+				E_ERROR,
+				__FILE__,
+				__LINE__,
+				$detail
+			);
 		}
 	}
 

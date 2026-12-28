@@ -5,6 +5,8 @@ $lang['SitebuilderPlugin.defaultName'] = 'Site.pro Website Builder';
 $lang['SitebuilderPlugin.description'] = 'Create Your Own Website Builder. Only 15-30 minutes and you have your product. Provide website builder to your customers.';
 $lang['SitebuilderPlugin.launch'] = 'Launch';
 
+$lang['SitebuilderPlugin.!error.launch_failed'] = 'The website builder could not be launched. Please try again later or contact support.';
+
 $lang['SitebuilderPlugin.cPanelNew.Domain'] = 'Domain';
 $lang['SitebuilderPlugin.cPanelNew.DocRoot'] = 'Document root';
 $lang['SitebuilderPlugin.SelectDomain'] = 'Select domain:';
