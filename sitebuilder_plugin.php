@@ -24,6 +24,8 @@ class SiteBuilderRequireFormException extends ErrorException { }
  */
 class SitebuilderPlugin extends Plugin
 {
+    use \Blesta\Core\Util\Common\Traits\Container;
+
     /**
      * @var array A list of class names for supported modules
      */
@@ -575,9 +577,11 @@ class SitebuilderPlugin extends Plugin
                 for ($e = $ex; $e; $e = $e->getPrevious()) {
                     $messages[] = $e->getMessage();
                 }
-                $this->getFromContainer('logger')->error(
-                    'Sitebuilder launch failed for service ' . $service->id . ': ' . implode(' | ', $messages)
-                );
+                if (($logger = $this->getFromContainer('logger'))) {
+                    $logger->error(
+                        'Sitebuilder launch failed for service ' . $service->id . ': ' . implode(' | ', $messages)
+                    );
+                }
                 throw new SiteBuilderFatalException(Language::_('SitebuilderPlugin.!error.launch_failed', true));
             }
         }
