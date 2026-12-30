@@ -318,7 +318,25 @@ class SiteproModule {
 			if ($err) throw new ErrorException($err);
 			return $res;
 		} catch (ErrorException $ex) {
-			throw new ErrorException("API call error [command: {$command}, user: {$this->selfApi->getUser()}]: {$ex->getMessage()}. ".$this->selfApi->getLastResponse());
+			// The args can hold the admin password and the login key, and the error can hold the raw
+			// panel response, so keep them out of the message (it can reach the client) and attach
+			// them, with the secrets masked, as the previous exception for server-side logs
+			foreach (['currentPassword', 'password', 'passwd', 'passwd2'] as $secret) {
+				if (isset($args[$secret])) {
+					$args[$secret] = '***';
+				}
+			}
+			$last = $this->selfApi->getLastResponse();
+			$status = $last ? $last->statusCode : 0;
+			$detail = new ErrorException(substr($ex->getMessage(), 0, 1000).' Args: '.json_encode($args));
+			throw new ErrorException(
+				"API call error [command: {$command}, status: {$status}]",
+				0,
+				E_ERROR,
+				__FILE__,
+				__LINE__,
+				$detail
+			);
 		}
 	}
 

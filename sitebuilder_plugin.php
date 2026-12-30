@@ -24,6 +24,8 @@ class SiteBuilderRequireFormException extends ErrorException { }
  */
 class SitebuilderPlugin extends Plugin
 {
+    use \Blesta\Core\Util\Common\Traits\Container;
+
     /**
      * @var array A list of class names for supported modules
      */
@@ -531,7 +533,7 @@ class SitebuilderPlugin extends Plugin
             $serverData->password,
             $serverData->accesshash,
             $serverData->ip,
-            null,
+            $serverData->port,
             $serverData->secure
         );
         $panel->identifyBuilder(
@@ -570,7 +572,17 @@ class SitebuilderPlugin extends Plugin
             if ($ex->getCode() == 2000) {
                 throw new SiteBuilderRequireFormException($ex->getMessage());
             } else {
-                throw new SiteBuilderFatalException($ex->getMessage());
+                // Panel errors can contain server details, so log them and show the client a generic error
+                $messages = [];
+                for ($e = $ex; $e; $e = $e->getPrevious()) {
+                    $messages[] = $e->getMessage();
+                }
+                if (($logger = $this->getFromContainer('logger'))) {
+                    $logger->error(
+                        'Sitebuilder launch failed for service ' . $service->id . ': ' . implode(' | ', $messages)
+                    );
+                }
+                throw new SiteBuilderFatalException(Language::_('SitebuilderPlugin.!error.launch_failed', true));
             }
         }
     }
@@ -682,7 +694,7 @@ class SitebuilderPlugin extends Plugin
                 }
             }
 
-            $ssl_modules = ['cpanel', 'direct_admn', 'centoswebpanel', 'interworx', 'ispmanager'];
+            $ssl_modules = ['cpanel', 'direct_admin', 'centoswebpanel', 'interworx', 'ispmanager'];
             if (in_array($class, $ssl_modules)) {
                 $secure = ($meta->use_ssl == 'true');
             }
